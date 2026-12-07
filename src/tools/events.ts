@@ -5,20 +5,24 @@ import { resolveSiteId } from "../resolve-site.js";
 import { parsePeriod } from "../date-ranges.js";
 import { filterFields, pickFilters } from "../filters.js";
 import { slim } from "../slim.js";
+import { readTool } from "../tool-meta.js";
 
 export function registerEventTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "get_event_counts",
-    "Get a summary of all custom events tracked on a site, showing event names with their total count and unique sessions. Optionally segment by country, browser, os, device type, UTM source, or referrer (matched against the session's page views).",
     {
-      site: z.string().describe("Site domain or UUID"),
-      period: z.string().default("30d").describe("Time period"),
-      filter_country: z.string().optional().describe("2-letter country code (e.g. 'US')"),
-      filter_browser: z.string().optional().describe("Browser substring match (e.g. 'Chrome')"),
-      filter_os: z.string().optional().describe("OS substring match (e.g. 'iOS')"),
-      filter_device_type: z.string().optional().describe("Device type: 'desktop' | 'mobile' | 'tablet'"),
-      filter_utm_source: z.string().optional().describe("Exact UTM source (e.g. 'twitter')"),
-      filter_referrer_contains: z.string().optional().describe("Referrer substring (e.g. 'google')"),
+      ...readTool("Event counts"),
+      description: "Get a summary of all custom events tracked on a site, showing event names with their total count and unique sessions. Optionally segment by country, browser, os, device type, UTM source, or referrer (matched against the session's page views).",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        period: z.string().default("30d").describe("Time period"),
+        filter_country: z.string().optional().describe("2-letter country code (e.g. 'US')"),
+        filter_browser: z.string().optional().describe("Browser substring match (e.g. 'Chrome')"),
+        filter_os: z.string().optional().describe("OS substring match (e.g. 'iOS')"),
+        filter_device_type: z.string().optional().describe("Device type: 'desktop' | 'mobile' | 'tablet'"),
+        filter_utm_source: z.string().optional().describe("Exact UTM source (e.g. 'twitter')"),
+        filter_referrer_contains: z.string().optional().describe("Referrer substring (e.g. 'google')"),
+      },
     },
     async ({ site, period, ...filters }) => {
       const siteId = await resolveSiteId(site);
@@ -38,14 +42,17 @@ export function registerEventTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_events",
-    "Get individual custom event records with their properties. Optionally filter by event name.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      period: z.string().default("30d").describe("Time period"),
-      event_name: z.string().optional().describe("Filter to a specific event name"),
-      limit: z.number().default(100).describe("Max results (1-1000)"),
+      ...readTool("Event records"),
+      description: "Get individual custom event records with their properties. Optionally filter by event name.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        period: z.string().default("30d").describe("Time period"),
+        event_name: z.string().optional().describe("Filter to a specific event name"),
+        limit: z.number().default(100).describe("Max results (1-1000)"),
+      },
     },
     async ({ site, period, event_name, limit }) => {
       const siteId = await resolveSiteId(site);
@@ -60,15 +67,18 @@ export function registerEventTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_event_timeseries",
-    "Get event counts bucketed over time for a specific event. Useful for seeing how event frequency changes. Optional filters segment by country, browser, os, device type, UTM source, or referrer (matched against the session's page views).",
     {
-      site: z.string().describe("Site domain or UUID"),
-      event_name: z.string().describe("The event name to get timeseries for"),
-      period: z.string().default("30d").describe("Time period"),
-      interval: z.enum(["hour", "day"]).optional().describe("Bucket interval"),
-      ...filterFields,
+      ...readTool("Event over time"),
+      description: "Get event counts bucketed over time for a specific event. Useful for seeing how event frequency changes. Optional filters segment by country, browser, os, device type, UTM source, or referrer (matched against the session's page views).",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        event_name: z.string().describe("The event name to get timeseries for"),
+        period: z.string().default("30d").describe("Time period"),
+        interval: z.enum(["hour", "day"]).optional().describe("Bucket interval"),
+        ...filterFields,
+      },
     },
     async ({ site, event_name, period, interval, ...filters }) => {
       const siteId = await resolveSiteId(site);

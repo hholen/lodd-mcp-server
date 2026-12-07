@@ -6,15 +6,19 @@ import { parsePeriod, getPreviousPeriod } from "../date-ranges.js";
 import { filterFields, pickFilters } from "../filters.js";
 import { slim } from "../slim.js";
 import type { AnalyticsData } from "../types.js";
+import { readTool } from "../tool-meta.js";
 
 export function registerAnalyticsTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "get_analytics",
-    "Get aggregate analytics for a site (visitors, page views, bounce rate, etc.) with automatic comparison to the previous period. Returns average_duration in seconds. Optional filters segment the result by country, browser, os, device type, UTM source, or referrer.",
     {
-      site: z.string().describe("Site domain (e.g. 'example.com') or UUID"),
-      period: z.string().default("30d").describe("Time period: 'today', 'yesterday', '7d', '30d', '90d', or 'YYYY-MM-DD..YYYY-MM-DD'"),
-      ...filterFields,
+      ...readTool("Site analytics"),
+      description: "Get aggregate analytics for a site (visitors, page views, bounce rate, etc.) with automatic comparison to the previous period. Returns average_duration in seconds. A visitor is unique per day: visitors on different days count separately. Optional filters segment the result by country, browser, os, device type, UTM source, or referrer.",
+      inputSchema: {
+        site: z.string().describe("Site domain (e.g. 'example.com') or UUID"),
+        period: z.string().default("30d").describe("Time period: 'today', 'yesterday', '7d', '30d', '90d', or 'YYYY-MM-DD..YYYY-MM-DD'"),
+        ...filterFields,
+      },
     },
     async ({ site, period, ...filters }) => {
       const siteId = await resolveSiteId(site);
@@ -56,11 +60,14 @@ export function registerAnalyticsTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_snapshot",
-    "Quick today vs yesterday comparison: visitors, top referrer, top country, and duration trends",
     {
-      site: z.string().describe("Site domain or UUID"),
+      ...readTool("Today vs yesterday"),
+      description: "Quick today vs yesterday comparison: visitors, top referrer, top country, and duration trends",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+      },
     },
     async ({ site }) => {
       const siteId = await resolveSiteId(site);
@@ -81,14 +88,17 @@ export function registerAnalyticsTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_timeseries",
-    "Get visitor and page view counts bucketed over time (hourly or daily). Returns an array of {date_label, page_views, unique_visitors} objects. Optional filters segment by country, browser, os, device type, UTM source, or referrer.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      period: z.string().default("30d").describe("Time period"),
-      interval: z.enum(["hour", "day"]).optional().describe("Bucket interval. Auto-selected based on period if omitted."),
-      ...filterFields,
+      ...readTool("Traffic over time"),
+      description: "Get visitor and page view counts bucketed over time (hourly or daily). Returns an array of {date_label, page_views, unique_visitors} objects. A visitor is counted once in each bucket they visit in, so the buckets add up to more than the visitor total for the whole period (page views do add up): that is expected, not a discrepancy. Optional filters segment by country, browser, os, device type, UTM source, or referrer.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        period: z.string().default("30d").describe("Time period"),
+        interval: z.enum(["hour", "day"]).optional().describe("Bucket interval. Auto-selected based on period if omitted."),
+        ...filterFields,
+      },
     },
     async ({ site, period, interval, ...filters }) => {
       const siteId = await resolveSiteId(site);
@@ -115,19 +125,22 @@ export function registerAnalyticsTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_funnel",
-    "Compute a conversion funnel across an ordered sequence of pageview URLs and custom events. Returns per-step session counts and conversion rate relative to step 0. Steps must all occur within the same session, in order. Optional filters constrain which sessions enter the funnel.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      period: z.string().default("30d").describe("Time period"),
-      steps: z.array(
-        z.object({
-          type: z.enum(["pageview", "event"]).describe("'pageview' matches URL substring, 'event' matches event_name exactly"),
-          match: z.string().describe("For pageview: URL substring (e.g. '/pricing'). For event: event name (e.g. 'signup_submit')"),
-        })
-      ).min(1).describe("Ordered steps — at least 1, typically 2-5"),
-      ...filterFields,
+      ...readTool("Conversion funnel"),
+      description: "Compute a conversion funnel across an ordered sequence of pageview URLs and custom events. Returns per-step session counts and conversion rate relative to step 0. Steps must all occur within the same session, in order. Optional filters constrain which sessions enter the funnel.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        period: z.string().default("30d").describe("Time period"),
+        steps: z.array(
+          z.object({
+            type: z.enum(["pageview", "event"]).describe("'pageview' matches URL substring, 'event' matches event_name exactly"),
+            match: z.string().describe("For pageview: URL substring (e.g. '/pricing'). For event: event name (e.g. 'signup_submit')"),
+          })
+        ).min(1).describe("Ordered steps — at least 1, typically 2-5"),
+        ...filterFields,
+      },
     },
     async ({ site, period, steps, ...filters }) => {
       const siteId = await resolveSiteId(site);
@@ -142,18 +155,21 @@ export function registerAnalyticsTools(server: McpServer) {
       });
 
       const funnelMap = { step_index: "step", step_type: "type", step_match: "match", conversion_rate: "rate" };
-      return { content: [{ type: "text", text: JSON.stringify({ site, period, steps, results: slim(data as any[], funnelMap) }) }] };
+      return withUsageWarning([{ type: "text", text: JSON.stringify({ site, period, steps, results: slim(data as any[], funnelMap) }) }]);
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_performance",
-    "Get page load time metrics (average, median, p95) grouped by page URL, device type, country, or browser. Only includes data from pages with load time measurements. Useful for identifying slow pages and correlating performance with engagement.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      period: z.string().default("30d").describe("Time period"),
-      group_by: z.enum(["page", "device", "country", "browser"]).default("page").describe("Dimension to group by"),
-      limit: z.number().default(20).describe("Max results (1-1000)"),
+      ...readTool("Page load performance"),
+      description: "Get page load time metrics (average, median, p95) grouped by page path, device type, country, or browser. Only includes data from pages with load time measurements. Useful for identifying slow pages and correlating performance with engagement.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        period: z.string().default("30d").describe("Time period"),
+        group_by: z.enum(["page", "device", "country", "browser"]).default("page").describe("Dimension to group by"),
+        limit: z.number().default(20).describe("Max results (1-1000)"),
+      },
     },
     async ({ site, period, group_by, limit }) => {
       const siteId = await resolveSiteId(site);

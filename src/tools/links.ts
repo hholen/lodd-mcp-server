@@ -4,20 +4,25 @@ import { callEdgeFunction, queryAnalytics, withUsageWarning } from "../db.js";
 import { resolveSiteId } from "../resolve-site.js";
 import { parsePeriod } from "../date-ranges.js";
 import { slim } from "../slim.js";
+import { readTool, writeTool } from "../tool-meta.js";
+import { buildTrackingUrl } from "../tracking-url.js";
 
 export function registerLinkTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "create_trackable_link",
-    "Create a trackable link for campaign attribution. Append ?ld=<code> to your destination URL when sharing — clicks are attributed to the source in analytics.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      destination_url: z.string().describe("The URL the link should redirect to"),
-      source_type: z.enum([
-        "reddit", "twitter", "hacker_news", "linkedin", "facebook",
-        "instagram", "tiktok", "discord", "slack", "email",
-        "newsletter", "forum", "blog", "other", "custom",
-      ]).describe("Traffic source platform"),
-      label: z.string().optional().describe("Human-readable label for this link"),
+      ...writeTool("Create trackable link", { destructive: false, idempotent: false }),
+      description: "Create a trackable link for campaign attribution. Share the returned tracking_url (the destination with ?ld=<code> in its query string, before any #fragment). Clicks are attributed to the source in analytics.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        destination_url: z.string().describe("The URL the link should redirect to"),
+        source_type: z.enum([
+          "reddit", "twitter", "hacker_news", "linkedin", "facebook",
+          "instagram", "tiktok", "discord", "slack", "email",
+          "newsletter", "forum", "blog", "other", "custom",
+        ]).describe("Traffic source platform"),
+        label: z.string().optional().describe("Human-readable label for this link"),
+      },
     },
     async ({ site, destination_url, source_type, label }) => {
       const siteId = await resolveSiteId(site);
@@ -40,10 +45,15 @@ export function registerLinkTools(server: McpServer) {
         },
       }) as any;
 
-      const sep = data.destination_url.includes("?") ? "&" : "?";
+      if (!data?.destination_url) {
+        throw new Error(
+          `create_link returned an unexpected response (missing destination_url): ${JSON.stringify(data)}`
+        );
+      }
+
       const result = {
         code: data.short_code,
-        tracking_url: `${data.destination_url}${sep}ld=${data.short_code}`,
+        tracking_url: buildTrackingUrl(data.destination_url, data.short_code),
         destination_url: data.destination_url,
       };
 
@@ -51,12 +61,15 @@ export function registerLinkTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "list_trackable_links",
-    "List all trackable links for a site with their click statistics",
     {
-      site: z.string().describe("Site domain or UUID"),
-      status: z.enum(["active", "archived", "all"]).default("active").describe("Filter by status"),
+      ...readTool("List trackable links"),
+      description: "List all trackable links for a site with their click statistics",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        status: z.enum(["active", "archived", "all"]).default("active").describe("Filter by status"),
+      },
     },
     async ({ site, status }) => {
       const siteId = await resolveSiteId(site);
@@ -77,12 +90,15 @@ export function registerLinkTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_link_clicks",
-    "Get click data for a specific trackable link, including referrers and countries. Returns up to 1000 most recent clicks.",
     {
-      link: z.string().describe("Short code of the trackable link"),
-      period: z.string().default("30d").describe("Time period"),
+      ...readTool("Link clicks"),
+      description: "Get click data for a specific trackable link, including referrers and countries. Returns up to 1000 most recent clicks.",
+      inputSchema: {
+        link: z.string().describe("Short code of the trackable link"),
+        period: z.string().default("30d").describe("Time period"),
+      },
     },
     async ({ link, period }) => {
       const range = parsePeriod(period);

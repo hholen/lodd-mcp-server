@@ -71,4 +71,37 @@ describe("request context", () => {
     assert.equal(withW[1].text, "⚠️ mine");
     assert.equal(withoutW.length, 1); // no warning bled in from the other request
   });
+
+  test("site cache is isolated per context, shared within one", async () => {
+    const { resolveSiteId } = await import("../dist/resolve-site.js");
+
+    const originalFetch = globalThis.fetch;
+    let fetchCalls = 0;
+    globalThis.fetch = async () => {
+      fetchCalls++;
+      return {
+        ok: true,
+        headers: { get: () => null },
+        json: async () => ({ id: `00000000-0000-0000-0000-00000000000${fetchCalls}`, name: "Example", domain: "example.com", created_at: "2026-01-01" }),
+      };
+    };
+
+    try {
+      // Same context: second lookup hits the per-request cache
+      await runWithRequestContext({ apiKey: "ca_live_A", apiUrl: "https://x.test" }, async () => {
+        const first = await resolveSiteId("example.com");
+        const second = await resolveSiteId("example.com");
+        assert.equal(first, second);
+      });
+      assert.equal(fetchCalls, 1, "second lookup in same request should be cached");
+
+      // Different context (different user): must NOT see user A's cached site
+      await runWithRequestContext({ apiKey: "ca_live_B", apiUrl: "https://x.test" }, async () => {
+        await resolveSiteId("example.com");
+      });
+      assert.equal(fetchCalls, 2, "new request must re-resolve, not reuse another user's cache");
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });

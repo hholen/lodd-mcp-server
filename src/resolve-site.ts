@@ -1,14 +1,28 @@
 import { queryAnalytics } from "./db.js";
+import { getRequestContext } from "./request-context.js";
 import type { Site } from "./types.js";
 
-// Cache resolved sites for the session
-const siteCache = new Map<string, Site>();
+// Fallback cache for the stdio path, where one process serves one user for its
+// whole lifetime. On the hosted path the cache lives on the per-request
+// AsyncLocalStorage context instead, so one user's domain→site resolution can
+// never leak into another user's concurrent request.
+const processSiteCache = new Map<string, Site>();
+
+function getSiteCache(): Map<string, Site> {
+  const ctx = getRequestContext();
+  if (ctx) {
+    ctx.siteCache ??= new Map<string, Site>();
+    return ctx.siteCache;
+  }
+  return processSiteCache;
+}
 
 /**
  * Resolve a site reference (domain or UUID) to a site ID.
  * Uses the analytics edge function which handles API key auth.
  */
 export async function resolveSiteId(siteRef: string): Promise<string> {
+  const siteCache = getSiteCache();
   const cached = siteCache.get(siteRef);
   if (cached) return cached.id;
 

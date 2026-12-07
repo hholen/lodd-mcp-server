@@ -1,8 +1,8 @@
 # @lodd/mcp-server
 
-First-party web analytics for AI agents. You add a 2KB script, Lodd collects your site's traffic, and your agent queries your own data over MCP. It's the analytics platform, not a connector to one.
+First-party web analytics for AI agents. You add a script, Lodd collects your site's traffic, and your agent queries your own data over MCP. It's the analytics platform, not a connector to one.
 
-42 MCP tools covering traffic, events, funnels, conversions, sources, performance, and actor analytics. No dashboard. Your agent queries structured JSON directly.
+52 MCP tools covering traffic, events, funnels, conversions, sources, performance, and actor analytics. No dashboard. Your agent queries structured JSON directly.
 
 ## Quick start
 
@@ -44,7 +44,7 @@ Add `https://api.lodd.dev/mcp` as an MCP connector. OAuth handles auth automatic
 
 ## Tools
 
-42 tools across analytics, breakdowns, events, conversions, actors, annotations, trackable links, and account management. Full reference at [lodd.dev/docs](https://lodd.dev/docs).
+52 tools across analytics, breakdowns, events, conversions, actors, annotations, trackable links, Google Search Console, and account management. Full reference at [lodd.dev/docs](https://lodd.dev/docs).
 
 ## REST API
 

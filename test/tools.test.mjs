@@ -4,8 +4,15 @@ import assert from "node:assert/strict";
 function createMockServer() {
   const tools = {};
   return {
-    tool: (name, description, schema, handler) => {
-      tools[name] = { name, description, schema, handler };
+    registerTool: (name, config, handler) => {
+      tools[name] = {
+        name,
+        title: config.title,
+        description: config.description,
+        schema: config.inputSchema,
+        annotations: config.annotations,
+        handler,
+      };
     },
     tools,
   };
@@ -183,7 +190,7 @@ describe("API key management tools", () => {
   test("create_api_key is registered with name param", async () => {
     const server = createMockServer();
     const { registerKeyTools } = await import("../dist/tools/keys.js");
-    registerKeyTools(server);
+    registerKeyTools(server, { secretsInline: true });
 
     assert.ok(server.tools.create_api_key, "create_api_key should be registered");
     assert.ok(server.tools.create_api_key.schema.name, "should have name param");
@@ -465,7 +472,11 @@ describe("tool description quality", () => {
     const { registerActorTools } = await import("../dist/tools/actors.js");
     const { registerAnnotationTools } = await import("../dist/tools/annotations.js");
     const { registerSignupTools } = await import("../dist/tools/signup.js");
+    const { registerOverviewTools } = await import("../dist/tools/overview.js");
+    const { registerSearchConsoleTools } = await import("../dist/tools/search-console.js");
 
+    registerSearchConsoleTools(server);
+    registerOverviewTools(server);
     registerAnalyticsTools(server);
     registerBreakdownTools(server);
     registerEventTools(server);
@@ -482,7 +493,10 @@ describe("tool description quality", () => {
 
     allTools = server.tools;
     const toolCount = Object.keys(allTools).length;
-    assert.ok(toolCount >= 30, `Expected at least 30 tools, got ${toolCount}`);
+    // Exact count on purpose: when you add or remove a tool, update this number
+    // deliberately (and check docs/README mention the new tool) rather than
+    // letting the count drift unnoticed.
+    assert.equal(toolCount, 52, `Expected exactly 52 tools, got ${toolCount}. If you added/removed a tool intentionally, update this assertion.`);
   });
 
   test("every tool description is at least 20 characters", async () => {

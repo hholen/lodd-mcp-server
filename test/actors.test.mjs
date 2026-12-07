@@ -4,8 +4,15 @@ import assert from "node:assert/strict";
 function createMockServer() {
   const tools = {};
   return {
-    tool: (name, description, schema, handler) => {
-      tools[name] = { name, description, schema, handler };
+    registerTool: (name, config, handler) => {
+      tools[name] = {
+        name,
+        title: config.title,
+        description: config.description,
+        schema: config.inputSchema,
+        annotations: config.annotations,
+        handler,
+      };
     },
     tools,
   };

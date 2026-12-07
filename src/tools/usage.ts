@@ -1,12 +1,16 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { callEdgeFunction } from "../db.js";
+import { readTool } from "../tool-meta.js";
 
 export function registerUsageTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "get_usage",
-    "Get current month's event usage and plan limits. Returns plan type, events used, monthly limit, and percentage.",
-    {},
+    {
+      ...readTool("Usage this month"),
+      description: "Get current month's event usage and plan limits. Returns plan type, events used, monthly limit, and percentage.",
+      inputSchema: {},
+    },
     async () => {
       const data = await callEdgeFunction("analytics", {
         params: { type: "usage" },
@@ -22,6 +26,6 @@ export function registerUsageTools(server: McpServer) {
           },
         ],
       };
-    },
+    }
   );
 }

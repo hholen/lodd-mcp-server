@@ -11,6 +11,19 @@ function clientHeader(): Record<string, string> {
   return info ? { "X-MCP-Client": `${info.name}/${info.version}` } : {};
 }
 
+const FETCH_TIMEOUT_MS = 8000;
+
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  } catch (err) {
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+      throw new Error(`Lodd analytics API timed out after ${FETCH_TIMEOUT_MS / 1000}s`);
+    }
+    throw err;
+  }
+}
+
 // Fallback for the stdio path, where there is no per-request AsyncLocalStorage
 // context (one process serves one user). On the hosted path the warning is
 // stored per-request in the context so it can't bleed across concurrent users.
@@ -53,6 +66,21 @@ export function withUsageWarning(content: { type: "text"; text: string }[]): { c
   return { content };
 }
 
+/**
+ * The text to show an agent for a failed API call. The API answers with
+ * { error: "<code>", message: "<what to do>" } for errors it expects, such as
+ * a domain you already have a site for; showing only the code leaves the agent guessing.
+ */
+export async function describeErrorResponse(response: Response): Promise<string> {
+  const body = (await response.json().catch(() => null)) as
+    | { error?: unknown; message?: unknown }
+    | null;
+  const code = typeof body?.error === "string" ? body.error : "";
+  const message = typeof body?.message === "string" ? body.message : "";
+  if (code && message && message !== code) return `${code}: ${message}`;
+  return code || message || response.statusText || "unknown error";
+}
+
 export async function queryAnalytics(params: Record<string, string | number | null | undefined>): Promise<unknown> {
   const { baseUrl, apiKey } = getConfig();
 
@@ -69,7 +97,7 @@ export async function queryAnalytics(params: Record<string, string | number | nu
 
   const url = `${baseUrl}/functions/v1/analytics?${searchParams.toString()}`;
 
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     method: "GET",
     headers: {
       "X-API-Key": apiKey,
@@ -79,8 +107,7 @@ export async function queryAnalytics(params: Record<string, string | number | nu
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(`Analytics API error (${response.status}): ${error.error || response.statusText}`);
+    throw new Error(`Analytics API error (${response.status}): ${await describeErrorResponse(response)}`);
   }
 
   captureUsageHeaders(response);
@@ -117,15 +144,14 @@ export async function callEdgeFunction(
     ...clientHeader(),
   };
 
-  const response = await fetch(url, {
+  const response = await fetchWithTimeout(url, {
     method,
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: response.statusText }));
-    throw new Error(`Edge function error (${response.status}): ${error.error || response.statusText}`);
+    throw new Error(`Edge function error (${response.status}): ${await describeErrorResponse(response)}`);
   }
 
   return response.json();

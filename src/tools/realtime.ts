@@ -2,13 +2,17 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { queryAnalytics, withUsageWarning } from "../db.js";
 import { resolveSiteId } from "../resolve-site.js";
+import { readTool } from "../tool-meta.js";
 
 export function registerRealtimeTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "get_realtime",
-    "Get the number of currently active visitors on a site (visitors with activity in the last 5 minutes)",
     {
-      site: z.string().describe("Site domain or UUID"),
+      ...readTool("Visitors right now"),
+      description: "Get the number of currently active visitors on a site (visitors with activity in the last 5 minutes)",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+      },
     },
     async ({ site }) => {
       const siteId = await resolveSiteId(site);

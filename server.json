@@ -6,12 +6,12 @@
     "url": "https://github.com/hholen/lodd-mcp-server",
     "source": "github"
   },
-  "version": "0.1.15",
+  "version": "0.1.22",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@lodd/mcp-server",
-      "version": "0.1.15",
+      "version": "0.1.22",
       "transport": {
         "type": "stdio"
       },

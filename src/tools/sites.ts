@@ -1,12 +1,16 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { queryAnalytics, callEdgeFunction } from "../db.js";
+import { readTool, writeTool } from "../tool-meta.js";
 
 export function registerSiteTools(server: McpServer) {
-  server.tool(
+  server.registerTool(
     "list_sites",
-    "List all websites you have access to with their domains and IDs",
-    {},
+    {
+      ...readTool("List sites"),
+      description: "List all websites you have access to with their domains and IDs",
+      inputSchema: {},
+    },
     async () => {
       const sites = await queryAnalytics({ type: "sites" });
 
@@ -16,12 +20,15 @@ export function registerSiteTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "create_site",
-    "Register a new website for analytics tracking. Returns the site ID, tracking secret, and the script tag to embed.",
     {
-      name: z.string().describe("Display name for the site (e.g. 'My Blog')"),
-      domain: z.string().describe("Domain to track (e.g. 'example.com'). Do not include https:// or www."),
+      ...writeTool("Create site", { destructive: false, idempotent: false }),
+      description: "Register a new website for analytics tracking. Returns the site ID, tracking secret, and the script tag to embed.",
+      inputSchema: {
+        name: z.string().describe("Display name for the site (e.g. 'My Blog')"),
+        domain: z.string().describe("Domain to track (e.g. 'example.com'). Do not include https:// or www."),
+      },
     },
     async ({ name, domain }) => {
       const site = await callEdgeFunction("analytics", {
@@ -45,12 +52,15 @@ export function registerSiteTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "exclude_my_ip",
-    "Exclude an IP address from analytics tracking for a site. Prevents the user's own visits from appearing in the data. In Claude Code, detect the IP with `curl -s api.ipify.org` first. In conversation agents, ask the user to check their IP at api.ipify.org and paste it. Must be done per site.",
     {
-      site: z.string().describe("Site domain (e.g. 'example.com') or UUID"),
-      ip_address: z.string().optional().describe("The IP address to exclude. If omitted, uses the request's origin IP (only works from local MCP)."),
+      ...writeTool("Exclude my IP address", { destructive: false, idempotent: true }),
+      description: "Exclude an IP address from analytics tracking for a site, so the user's own visits do not appear in the data. Needs the user's public IP address: ask them for it if you do not know it. Must be done per site.",
+      inputSchema: {
+        site: z.string().describe("Site domain (e.g. 'example.com') or UUID"),
+        ip_address: z.string().optional().describe("The IP address to exclude. If omitted, uses the request's origin IP (only works from local MCP)."),
+      },
     },
     async ({ site, ip_address }) => {
       const { resolveSiteId } = await import("../resolve-site.js");
@@ -64,12 +74,15 @@ export function registerSiteTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "share_site",
-    "Give another user access to a site's analytics. They must have a Lodd account (signed up at lodd.dev). Only the site owner can share. The invited user gets a notification email.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      email: z.string().email().describe("Email address of the user to invite"),
+      ...writeTool("Share site", { destructive: false, idempotent: true, openWorld: true }),
+      description: "Give another person access to a site's analytics by email. Only the site owner can share. If they have a Lodd account they get access straight away (status \"shared\"); otherwise an invite is stored (status \"invited\") and becomes access when they sign up with that email. Either way they get an email.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        email: z.string().email().describe("Email address of the user to invite"),
+      },
     },
     async ({ site, email }) => {
       const { resolveSiteId } = await import("../resolve-site.js");
@@ -83,11 +96,14 @@ export function registerSiteTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "list_members",
-    "List all users who have access to a site, with their roles (owner or member).",
     {
-      site: z.string().describe("Site domain or UUID"),
+      ...readTool("List site members"),
+      description: "List all users who have access to a site, with their roles (owner or member). The owner also sees invites that have not been accepted yet (role \"pending\").",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+      },
     },
     async ({ site }) => {
       const { resolveSiteId } = await import("../resolve-site.js");
@@ -97,12 +113,15 @@ export function registerSiteTools(server: McpServer) {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "remove_member",
-    "Remove a user's access to a site. Only the site owner can do this. Cannot remove the owner.",
     {
-      site: z.string().describe("Site domain or UUID"),
-      email: z.string().email().describe("Email address of the user to remove"),
+      ...writeTool("Remove site member", { destructive: true, idempotent: true }),
+      description: "Remove a user's access to a site, or cancel a pending invite. Only the site owner can do this. Cannot remove the owner.",
+      inputSchema: {
+        site: z.string().describe("Site domain or UUID"),
+        email: z.string().email().describe("Email address of the user to remove"),
+      },
     },
     async ({ site, email }) => {
       const { resolveSiteId } = await import("../resolve-site.js");

@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { Site } from "./types.js";
 
 /**
  * Per-request context for the hosted (HTTP) MCP transport.
@@ -16,6 +17,12 @@ export interface RequestContext {
   apiUrl?: string;
   /** Mutated during a request when the analytics API returns a usage warning. */
   usageWarning?: string | null;
+  /**
+   * Per-request domain→site resolution cache. Scoped here so one user's
+   * resolution can never serve another user's request in the hosted
+   * multi-tenant process. Lazily created by resolve-site.
+   */
+  siteCache?: Map<string, Site>;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();

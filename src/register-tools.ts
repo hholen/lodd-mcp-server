@@ -12,9 +12,18 @@ import { registerKeyTools } from "./tools/keys.js";
 import { registerActorTools } from "./tools/actors.js";
 import { registerAnnotationTools } from "./tools/annotations.js";
 import { registerSessionTools } from "./tools/sessions.js";
+import { registerOverviewTools } from "./tools/overview.js";
+import { registerSearchConsoleTools } from "./tools/search-console.js";
 
-export function registerAllTools(server: McpServer) {
+export interface RegisterOptions {
+  // See KeyToolOptions.secretsInline. Off by default, so a new hosted entry
+  // point cannot start handing out key secrets by accident.
+  keySecretsInline?: boolean;
+}
+
+export function registerAllTools(server: McpServer, options: RegisterOptions = {}) {
   registerSiteTools(server);
+  registerOverviewTools(server);
   registerAnalyticsTools(server);
   registerBreakdownTools(server);
   registerEventTools(server);
@@ -22,10 +31,11 @@ export function registerAllTools(server: McpServer) {
   registerLinkTools(server);
   registerUsageTools(server);
   registerConversionTools(server);
-  registerKeyTools(server);
+  registerKeyTools(server, { secretsInline: options.keySecretsInline === true });
   registerActorTools(server);
   registerAnnotationTools(server);
   registerSessionTools(server);
+  registerSearchConsoleTools(server);
 }
 
 export { registerSignupTools };
