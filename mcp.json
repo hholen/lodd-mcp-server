@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "lodd": {
+      "url": "https://api.lodd.dev/mcp"
+    }
+  }
+}
