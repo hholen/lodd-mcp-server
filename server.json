@@ -1,24 +1,31 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.hholen/lodd-mcp-server",
-  "description": "First-party web analytics for AI agents. Add a script, query your own traffic over MCP.",
+  "description": "Headless web analytics for AI agents. 59 MCP tools for traffic, events, funnels.",
   "repository": {
     "url": "https://github.com/hholen/lodd-mcp-server",
     "source": "github"
   },
-  "version": "0.1.22",
+  "websiteUrl": "https://lodd.dev",
+  "version": "0.1.33",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.lodd.dev/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@lodd/mcp-server",
-      "version": "0.1.22",
+      "version": "0.1.33",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "description": "Lodd API key. Get one at https://lodd.dev",
-          "isRequired": true,
+          "description": "Lodd API key. Optional: without one, the server signs you in with a code sent by email.",
+          "isRequired": false,
           "format": "string",
           "isSecret": true,
           "name": "LODD_API_KEY"

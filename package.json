@@ -1,6 +1,6 @@
 {
   "name": "@lodd/mcp-server",
-  "version": "0.1.22",
+  "version": "0.1.33",
   "mcpName": "io.github.hholen/lodd-mcp-server",
   "description": "First-party web analytics for AI agents. Add a script, query your own traffic over MCP.",
   "type": "module",
@@ -26,22 +26,25 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "embed-skills": "node scripts/embed-skills.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1",
+    "@modelcontextprotocol/server": "^2.5.0",
     "zod": "^4.3.6"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
     "@types/node": "^22.15.3",
     "typescript": "^5.8.3"
   },
   "files": [
     "dist",
+    "skills",
     "README.md"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "license": "MIT",
   "keywords": [

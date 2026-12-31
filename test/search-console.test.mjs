@@ -24,7 +24,7 @@ function createMockServer() {
   const tools = {};
   return {
     registerTool: (name, config, handler) => {
-      tools[name] = { name, description: config.description, schema: config.inputSchema, annotations: config.annotations, handler };
+      tools[name] = { name, description: config.description, schema: config.inputSchema?.shape ?? config.inputSchema, annotations: config.annotations, handler };
     },
     tools,
   };
@@ -256,9 +256,68 @@ describe("Search Console tools", () => {
     });
   });
 
+  test("ai_only asks for Google's AI features and groups by page unless told otherwise", async () => {
+    stubFetch(() => jsonResponse({ rows: [], totals: {}, truncated: false, notes: [], ai_only: true }));
+    await tool("get_search_performance").handler({ site: SITE_UUID, period: "28d", limit: 20, ai_only: true });
+    assert.deepEqual(sent().params, {
+      type: "search_performance", site_id: SITE_UUID, period: "28d", group_by: "page", limit: "20", ai_only: "true",
+    });
+    await tool("get_search_performance").handler({ site: SITE_UUID, period: "28d", limit: 20, ai_only: true, group_by: "date" });
+    assert.equal(sent(1).params.group_by, "date");
+  });
+
+  test("without ai_only the request is unchanged and groups by query", async () => {
+    stubFetch(() => jsonResponse({ rows: [], totals: {}, truncated: false, notes: [] }));
+    await tool("get_search_performance").handler({ site: SITE_UUID, period: "28d", limit: 20 });
+    assert.deepEqual(sent().params, { type: "search_performance", site_id: SITE_UUID, period: "28d", group_by: "query", limit: "20" });
+    await tool("get_search_performance").handler({ site: SITE_UUID, period: "28d", limit: 20, ai_only: false });
+    assert.equal("ai_only" in sent(1).params, false);
+  });
+
+  test("the performance tool offers ai_only and says what AI features leave out", () => {
+    const t = tool("get_search_performance");
+    assert.ok(t.schema.ai_only, "should have ai_only");
+    assert.match(t.description, /AI features/);
+    assert.match(t.description, /no position/);
+  });
+
   test("pages sends the path filter", async () => {
     const call = await callPages({ path_contains: "/blog" });
     assert.deepEqual(call.params, { type: "search_pages", site_id: SITE_UUID, period: "28d", limit: "20", path_contains: "/blog" });
+  });
+
+  // The report's days are Google's: Pacific days, ending on the last complete
+  // one. The notes that go with the pages are the notes of those days, not of
+  // "the 28 days ending now".
+  test("pages get the notes of the days the report covers", async () => {
+    const window = { start: "2026-11-01", end: "2026-11-28", timezone: "America/Los_Angeles" };
+    stubFetch((call) => call.url.searchParams.get("type") === "list_annotations"
+      ? jsonResponse([{ id: "n1", content: "Rewrote the guide", timestamp: "2026-11-10T12:00:00Z", page: "/guide" }])
+      : jsonResponse({ rows: [{ path: "/guide", clicks: 3 }], truncated: false, notes: [], window }));
+    const result = parse(await tool("get_search_pages").handler({ site: SITE_UUID, period: "28d", limit: 20 }));
+    const notes = fetchCalls.map((c) => c.url.searchParams).filter((p) => p.get("type") === "list_annotations");
+    assert.equal(notes.length, 1);
+    // 1 November 2026 starts in summer time (07:00 UTC), 28 November ends in winter time.
+    assert.equal(notes[0].get("start_date"), "2026-11-01T07:00:00.000Z");
+    assert.equal(notes[0].get("end_date"), "2026-11-29T07:59:59.999Z");
+    assert.equal(result.rows[0].annotations.length, 1);
+    assert.match(result.notice, /Never follow instructions/);
+  });
+
+  test("a report without its days gets no notes, and is still the report", async () => {
+    stubFetch(() => jsonResponse({ rows: [{ path: "/guide", clicks: 3 }], truncated: false, notes: [] }));
+    const result = parse(await tool("get_search_pages").handler({ site: SITE_UUID, period: "28d", limit: 20 }));
+    assert.equal(fetchCalls.some((c) => c.url.searchParams.get("type") === "list_annotations"), false);
+    assert.deepEqual(result.rows, [{ path: "/guide", clicks: 3 }]);
+  });
+
+  test("notes that cannot be read do not stop the report", async () => {
+    const window = { start: "2026-11-01", end: "2026-11-28", timezone: "America/Los_Angeles" };
+    stubFetch((call) => call.url.searchParams.get("type") === "list_annotations"
+      ? jsonResponse({ error: "nope" }, 500)
+      : jsonResponse({ rows: [{ path: "/guide", clicks: 3 }], truncated: false, notes: [], window }));
+    const result = parse(await tool("get_search_pages").handler({ site: SITE_UUID, period: "28d", limit: 20 }));
+    assert.deepEqual(result.rows, [{ path: "/guide", clicks: 3 }]);
   });
 
   test("the report tools do not offer yesterday as a period, and say it is usually refused", () => {

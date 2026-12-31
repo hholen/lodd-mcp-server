@@ -9,7 +9,7 @@ function createMockServer() {
         name,
         title: config.title,
         description: config.description,
-        schema: config.inputSchema,
+        schema: config.inputSchema?.shape ?? config.inputSchema,
         annotations: config.annotations,
         handler,
       };

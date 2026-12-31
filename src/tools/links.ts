@@ -1,6 +1,7 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { callEdgeFunction, queryAnalytics, withUsageWarning } from "../db.js";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { callEdgeFunction, internalParam, queryAnalytics, withUsageWarning } from "../db.js";
+import { includeInternalField } from "../filters.js";
 import { resolveSiteId } from "../resolve-site.js";
 import { parsePeriod } from "../date-ranges.js";
 import { slim } from "../slim.js";
@@ -13,16 +14,16 @@ export function registerLinkTools(server: McpServer) {
     {
       ...writeTool("Create trackable link", { destructive: false, idempotent: false }),
       description: "Create a trackable link for campaign attribution. Share the returned tracking_url (the destination with ?ld=<code> in its query string, before any #fragment). Clicks are attributed to the source in analytics.",
-      inputSchema: {
-        site: z.string().describe("Site domain or UUID"),
-        destination_url: z.string().describe("The URL the link should redirect to"),
-        source_type: z.enum([
-          "reddit", "twitter", "hacker_news", "linkedin", "facebook",
-          "instagram", "tiktok", "discord", "slack", "email",
-          "newsletter", "forum", "blog", "other", "custom",
-        ]).describe("Traffic source platform"),
-        label: z.string().optional().describe("Human-readable label for this link"),
-      },
+      inputSchema: z.object({
+              site: z.string().describe("Site domain or UUID"),
+              destination_url: z.string().describe("The URL the link should redirect to"),
+              source_type: z.enum([
+                "reddit", "twitter", "hacker_news", "linkedin", "facebook",
+                "instagram", "tiktok", "discord", "slack", "email",
+                "newsletter", "forum", "blog", "other", "custom",
+              ]).describe("Traffic source platform"),
+              label: z.string().optional().describe("Human-readable label for this link"),
+            }),
     },
     async ({ site, destination_url, source_type, label }) => {
       const siteId = await resolveSiteId(site);
@@ -66,10 +67,10 @@ export function registerLinkTools(server: McpServer) {
     {
       ...readTool("List trackable links"),
       description: "List all trackable links for a site with their click statistics",
-      inputSchema: {
-        site: z.string().describe("Site domain or UUID"),
-        status: z.enum(["active", "archived", "all"]).default("active").describe("Filter by status"),
-      },
+      inputSchema: z.object({
+              site: z.string().describe("Site domain or UUID"),
+              status: z.enum(["active", "archived", "all"]).default("active").describe("Filter by status"),
+            }),
     },
     async ({ site, status }) => {
       const siteId = await resolveSiteId(site);
@@ -95,12 +96,13 @@ export function registerLinkTools(server: McpServer) {
     {
       ...readTool("Link clicks"),
       description: "Get click data for a specific trackable link, including referrers and countries. Returns up to 1000 most recent clicks.",
-      inputSchema: {
-        link: z.string().describe("Short code of the trackable link"),
-        period: z.string().default("30d").describe("Time period"),
-      },
+      inputSchema: z.object({
+              link: z.string().describe("Short code of the trackable link"),
+              period: z.string().default("30d").describe("Time period"),
+              ...includeInternalField,
+            }),
     },
-    async ({ link, period }) => {
+    async ({ link, period, include_internal }) => {
       const range = parsePeriod(period);
 
       const result = await queryAnalytics({
@@ -108,6 +110,7 @@ export function registerLinkTools(server: McpServer) {
         short_code: link,
         start_date: range.start.toISOString(),
         end_date: range.end.toISOString(),
+        ...internalParam(include_internal),
       });
 
       return withUsageWarning([{ type: "text", text: JSON.stringify(result) }]);
