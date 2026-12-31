@@ -1,0 +1,21 @@
+{
+  "name": "lodd",
+  "displayName": "Lodd",
+  "version": "1.0.0",
+  "description": "Web analytics for AI agents. Add Lodd to your website, then ask your agent about visitors, traffic sources, conversions and funnels.",
+  "author": {
+    "name": "Holen Ventures AS"
+  },
+  "homepage": "https://lodd.dev",
+  "repository": "https://github.com/hholen/lodd-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "web-analytics",
+    "analytics",
+    "website-traffic",
+    "conversions",
+    "search-console",
+    "mcp"
+  ],
+  "logo": "assets/icon.png"
+}

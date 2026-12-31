@@ -12,6 +12,26 @@ npx -y @lodd/mcp-server
 
 Set `LODD_API_KEY` in your environment. Get a key at [lodd.dev](https://lodd.dev).
 
+## Cursor plugin
+
+This repo is also a plugin for Cursor and Grok Build. It connects to Lodd's hosted server and adds a skill that shows the agent how to read your numbers. You don't need Node or an API key.
+
+To install it from this repo:
+
+```bash
+git clone https://github.com/hholen/lodd-mcp-server ~/.cursor/plugins/local/lodd
+```
+
+Reload the window, connect `lodd` under the MCP servers, and sign in with the code we email you. A new address gets a free account.
+
+Then open your website's project and ask:
+
+- "Add Lodd analytics to this site"
+- "Where did my visitors come from this week?"
+- "Which pages lead to sign-ups?"
+
+The plugin is `.cursor-plugin/plugin.json`, `mcp.json`, `skills/` and `assets/`. The rest of the repo is the npm package, which the plugin doesn't use.
+
 ## Claude Code / Cursor
 
 Add to your MCP config:
