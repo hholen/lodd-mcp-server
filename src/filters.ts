@@ -9,6 +9,12 @@ export const filterFields = {
   filter_referrer_contains: z.string().optional().describe("Referrer substring (e.g. 'google')"),
 };
 
+// On every report that leaves internal rows out (not the bot report, tracking
+// status or usage, which count every row).
+export const includeInternalField = {
+  include_internal: z.boolean().optional().describe("Include traffic marked as internal. Off by default."),
+};
+
 export function pickFilters(input: Record<string, string | undefined>): Record<string, string> {
   const out: Record<string, string> = {};
   if (input.filter_country) out.filter_country = input.filter_country;

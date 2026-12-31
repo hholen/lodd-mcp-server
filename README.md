@@ -2,7 +2,7 @@
 
 First-party web analytics for AI agents. You add a script, Lodd collects your site's traffic, and your agent queries your own data over MCP. It's the analytics platform, not a connector to one.
 
-52 MCP tools covering traffic, events, funnels, conversions, sources, performance, and actor analytics. No dashboard. Your agent queries structured JSON directly.
+59 MCP tools covering traffic, events, funnels, conversions, sources, performance, and actor analytics. No dashboard. Your agent queries structured JSON directly.
 
 ## Quick start
 
@@ -10,7 +10,9 @@ First-party web analytics for AI agents. You add a script, Lodd collects your si
 npx -y @lodd/mcp-server
 ```
 
-Set `LODD_API_KEY` in your environment. Get a key at [lodd.dev](https://lodd.dev).
+Without a key, the server starts with two sign-in tools. Ask your agent to sign you in: it calls `authenticate` with your email, you read it the 6-digit code, and it calls `verify_code`. The analytics tools then appear in the same session, and the key is saved to `~/.config/lodd/credentials.json` for later sessions (set `LODD_CREDENTIALS_FILE` to use another path). Once signed in, the server refuses to sign in again: to switch account or replace a revoked key, delete that file and restart your client.
+
+If you already have a key, set `LODD_API_KEY` in your environment instead. It takes precedence over the saved one. Get a key at [lodd.dev](https://lodd.dev).
 
 ## Cursor plugin
 
@@ -34,7 +36,7 @@ The plugin is `.cursor-plugin/plugin.json`, `mcp.json`, `skills/` and `assets/`.
 
 ## Claude Code / Cursor
 
-Add to your MCP config:
+Add to your MCP config. The `env` block is optional: leave it out to sign in through the agent.
 
 ```json
 {
@@ -50,6 +52,10 @@ Add to your MCP config:
 }
 ```
 
+## Skill
+
+The server also serves a skill, `web-analytics`: how to answer questions about a site's traffic with these tools and explain changes with the site's own notes. Claude lists it as `web-analytics` when you type `/`: in the Claude app through the connector at `https://api.lodd.dev/mcp`, and in Claude Code (2.1.331 or later) from either server. The Cursor and ChatGPT plugins carry the same skill.
+
 ## Claude Desktop / claude.ai
 
 Add `https://api.lodd.dev/mcp` as an MCP connector. OAuth handles auth automatically.
@@ -64,7 +70,7 @@ Add `https://api.lodd.dev/mcp` as an MCP connector. OAuth handles auth automatic
 
 ## Tools
 
-52 tools across analytics, breakdowns, events, conversions, actors, annotations, trackable links, Google Search Console, and account management. Full reference at [lodd.dev/docs](https://lodd.dev/docs).
+59 tools across analytics, breakdowns, events, conversions, actors, annotations, trackable links, Google Search Console, and account management. Full reference at [lodd.dev/docs](https://lodd.dev/docs).
 
 ## REST API
 

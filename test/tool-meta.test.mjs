@@ -4,12 +4,13 @@
 
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { Client } from "@modelcontextprotocol/client";
+import { McpServer, InMemoryTransport } from "@modelcontextprotocol/server";
 
 // Tools that change or remove something the user cannot get back.
-const DESTRUCTIVE = new Set(["revoke_api_key", "remove_member", "set_search_console_sites", "disconnect_search_console"]);
+// update_site_context overwrites saved fields, and OpenAI allows destructiveHint false
+// "only for additive writes".
+const DESTRUCTIVE = new Set(["revoke_api_key", "remove_member", "set_search_console_sites", "disconnect_search_console", "update_site_context", "unmark_internal_actor"]);
 // Tools that write without destroying anything.
 const WRITES = new Set([
   "create_site",
@@ -18,6 +19,8 @@ const WRITES = new Set([
   "create_annotation",
   "share_site",
   "exclude_my_ip",
+  "mark_internal_network",
+  "mark_internal_actor",
   "authenticate",
   "verify_code",
   "connect_search_console",
@@ -49,8 +52,8 @@ describe("tool titles and behaviour hints", () => {
 
   after(() => close());
 
-  test("tools/list returns all 52 tools", () => {
-    assert.equal(tools.length, 52);
+  test("tools/list returns all 59 tools", () => {
+    assert.equal(tools.length, 59);
   });
 
   test("every tool has a title, at the top level and in annotations", () => {
@@ -99,7 +102,7 @@ describe("tool titles and behaviour hints", () => {
     assert.equal(createKey.title, "Get API key link");
     await hosted.close();
 
-    assert.equal(hosted.tools.length, 50);
+    assert.equal(hosted.tools.length, 57);
     assert.equal(createKey.annotations.readOnlyHint, true);
     assert.match(createKey.description, /No key is created by this call and no secret is returned/);
   });

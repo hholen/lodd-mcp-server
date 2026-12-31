@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { callEdgeFunction, queryAnalytics } from "../db.js";
 import { readTool, writeTool } from "../tool-meta.js";
 
@@ -26,13 +26,19 @@ export function registerKeyTools(server: McpServer, options: KeyToolOptions = {}
       {
         ...writeTool("Create API key", { destructive: false, idempotent: false }),
         description: "Generate a new API key for the current user. Use this to create keys for managed agents, CI pipelines, or other tools that need access to your Lodd analytics. The key is shown only once — save it immediately. The user gets an email saying a key was created.",
-        inputSchema: { name: nameField },
+        inputSchema: z.object({
+                  name: nameField,
+                  scope: z.enum(["full", "read"]).optional()
+                    .describe("full (default) can change things; read can only read analytics"),
+                  site_ids: z.array(z.string().uuid()).min(1).max(50).optional()
+                    .describe("Limit the key to these sites (IDs from list_sites). Leave out for every site."),
+                }),
       },
-      async ({ name }) => {
+      async ({ name, scope, site_ids }) => {
         const data = await callEdgeFunction("analytics", {
           method: "POST",
           params: { type: "create_api_key" },
-          body: { name },
+          body: { name, ...(scope ? { scope } : {}), ...(site_ids ? { site_ids } : {}) },
         });
         return { content: [{ type: "text", text: JSON.stringify(data) }] };
       }
@@ -45,7 +51,7 @@ export function registerKeyTools(server: McpServer, options: KeyToolOptions = {}
       {
         ...readTool("Get API key link"),
         description: "Get a link where the user creates a new API key, for a GitHub Action, a CI pipeline or another tool that needs access to their Lodd analytics. No key is created by this call and no secret is returned: give the user the link, where the name is filled in and the key is shown once after one click. They paste it where it is needed and get an email saying a key was created.",
-        inputSchema: { name: nameField },
+        inputSchema: z.object({ name: nameField }),
       },
       async ({ name }) => {
         const result = {
@@ -64,7 +70,7 @@ export function registerKeyTools(server: McpServer, options: KeyToolOptions = {}
     {
       ...readTool("List API keys"),
       description: "List all API keys for the current user. Shows key prefix, name, creation date, and last used date. Does not reveal full keys.",
-      inputSchema: {},
+      inputSchema: z.object({}),
     },
     async () => {
       const data = await queryAnalytics({ type: "list_api_keys" });
@@ -77,9 +83,9 @@ export function registerKeyTools(server: McpServer, options: KeyToolOptions = {}
     {
       ...writeTool("Revoke API key", { destructive: true, idempotent: true }),
       description: "Permanently deactivate an API key. The key will immediately stop working. Use list_api_keys to find key IDs. Cannot be undone. The key this connection is using cannot be revoked from here. The user gets an email saying a key was revoked.",
-      inputSchema: {
-        key_id: z.string().uuid().describe("The UUID of the key to revoke (from list_api_keys)"),
-      },
+      inputSchema: z.object({
+              key_id: z.string().uuid().describe("The UUID of the key to revoke (from list_api_keys)"),
+            }),
     },
     async ({ key_id }) => {
       const data = await callEdgeFunction("analytics", {

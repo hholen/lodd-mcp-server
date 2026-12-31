@@ -1,4 +1,4 @@
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/server";
 
 // Display title and behaviour hints for a tool, spread into registerTool's
 // config. The title is set both at the top level (MCP 2025-06-18) and in
