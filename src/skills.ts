@@ -10,10 +10,18 @@ import { SKILL_FILES } from "./skills-content.js";
 // while the server runs. `strict` turns a broken SKILL.md (bad frontmatter,
 // name not matching its folder) into an error instead of a skill that is
 // silently left out.
-let catalog: Promise<SkillsExtension> | undefined;
+//
+// The finished catalog is kept, never the promise of one: on Cloudflare
+// Workers a request that is cut off leaves its work unfinished for good, and
+// every later request would wait for it. Two first requests at once each
+// build it, which costs a few milliseconds.
+let catalog: SkillsExtension | undefined;
 
-export function loadLoddSkills(): Promise<SkillsExtension> {
-  catalog ??= SkillsExtension.load(memorySkillFiles(SKILL_FILES), { strict: true });
+export async function loadLoddSkills(): Promise<SkillsExtension> {
+  if (!catalog) {
+    const built = await SkillsExtension.load(memorySkillFiles(SKILL_FILES), { strict: true });
+    catalog ??= built;
+  }
   return catalog;
 }
 

@@ -63,7 +63,7 @@ export function registerSignupTools(server: McpServer, options: SignupToolOption
           type: "text" as const,
           text: JSON.stringify({
             ...data,
-            next_step: "Ask the user for the 6-digit code from their email, then call verify_code with the email and code. This works for both new and returning users.",
+            next_step: "Ask the user for the code from their email, then call verify_code with the email and code. This works for both new and returning users.",
           }),
         }],
       };
@@ -79,7 +79,7 @@ export function registerSignupTools(server: McpServer, options: SignupToolOption
         : "Verify the email code and get an API key. After this succeeds, update the MCP server config with the returned API key as LODD_API_KEY and restart the server.",
       inputSchema: z.object({
               email: z.string().email().describe("The email address used in the signup step"),
-              code: z.string().min(6).describe("The 6-digit verification code from the user's email"),
+              code: z.string().min(6).describe("The verification code from the user's email"),
             }),
     },
     async ({ email, code }) => {

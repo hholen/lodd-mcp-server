@@ -8,6 +8,12 @@ export function getConfig(): { baseUrl: string; apiKey: string } {
   return { baseUrl: getApiUrl(), apiKey: getApiKey() };
 }
 
+/** The hosted server names a region; the local one leaves it to the API. */
+function regionHeader(): Record<string, string> {
+  const region = getRequestContext()?.apiRegion;
+  return region ? { "x-region": region } : {};
+}
+
 function clientHeader(): Record<string, string> {
   const info = getClientInfo();
   return info ? { "X-MCP-Client": `${info.name}/${info.version}` } : {};
@@ -257,6 +263,7 @@ export async function queryAnalytics(
     headers: {
       "X-API-Key": apiKey,
       "Content-Type": "application/json",
+      ...regionHeader(),
       ...clientHeader(),
     },
   });
@@ -296,6 +303,7 @@ export async function callEdgeFunction(
   const headers: Record<string, string> = {
     "X-API-Key": apiKey,
     "Content-Type": "application/json",
+    ...regionHeader(),
     ...clientHeader(),
   };
 

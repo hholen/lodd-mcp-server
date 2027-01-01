@@ -51,6 +51,31 @@ describe("request context", () => {
     assert.equal(c, "ca_live_C");
   });
 
+  // The hosted server names the region its functions run in.
+  test("apiRegion goes with the API calls of its request and no other", async () => {
+    const { queryAnalytics, callEdgeFunction } = await import("../dist/db.js");
+    const sent = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (_url, init) => {
+      sent.push(new Headers(init.headers));
+      return new Response("{}", { status: 200 });
+    };
+    try {
+      await runWithRequestContext({ apiKey: "ca_live_A", apiUrl: "https://x.test", apiRegion: "eu-central-1" }, async () => {
+        await queryAnalytics({ type: "sites" });
+        await callEdgeFunction("analytics");
+      });
+      await runWithRequestContext({ apiKey: "ca_live_B", apiUrl: "https://x.test" }, () => queryAnalytics({ type: "sites" }));
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    assert.deepEqual(sent.map((h) => [h.get("x-api-key"), h.get("x-region")]), [
+      ["ca_live_A", "eu-central-1"],
+      ["ca_live_A", "eu-central-1"],
+      ["ca_live_B", null],
+    ]);
+  });
+
   test("usageWarning is isolated per context", async () => {
     const { _setUsageWarningForTest, withUsageWarning } = await import("../dist/db.js");
     const tick = () => new Promise((r) => setTimeout(r, 1));
