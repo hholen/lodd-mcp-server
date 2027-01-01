@@ -1,6 +1,6 @@
 {
   "name": "@lodd/mcp-server",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "mcpName": "io.github.hholen/lodd-mcp-server",
   "description": "First-party web analytics for AI agents. Add a script, query your own traffic over MCP.",
   "type": "module",
