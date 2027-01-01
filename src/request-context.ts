@@ -21,6 +21,8 @@ export interface ListCut {
 export interface RequestContext {
   apiKey?: string;
   apiUrl?: string;
+  /** The region the API's functions are to run in, named on every call of this request. */
+  apiRegion?: string;
   /** Mutated during a request when the analytics API returns a usage warning. */
   usageWarning?: string | null;
   /** The limit of a list the API cut, until it has been said. */

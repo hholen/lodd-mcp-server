@@ -10,7 +10,7 @@ First-party web analytics for AI agents. You add a script, Lodd collects your si
 npx -y @lodd/mcp-server
 ```
 
-Without a key, the server starts with two sign-in tools. Ask your agent to sign you in: it calls `authenticate` with your email, you read it the 6-digit code, and it calls `verify_code`. The analytics tools then appear in the same session, and the key is saved to `~/.config/lodd/credentials.json` for later sessions (set `LODD_CREDENTIALS_FILE` to use another path). Once signed in, the server refuses to sign in again: to switch account or replace a revoked key, delete that file and restart your client.
+Without a key, the server starts with two sign-in tools. Ask your agent to sign you in: it calls `authenticate` with your email, you read it the code from the email, and it calls `verify_code`. The analytics tools then appear in the same session, and the key is saved to `~/.config/lodd/credentials.json` for later sessions (set `LODD_CREDENTIALS_FILE` to use another path). Once signed in, the server refuses to sign in again: to switch account or replace a revoked key, delete that file and restart your client.
 
 If you already have a key, set `LODD_API_KEY` in your environment instead. It takes precedence over the saved one. Get a key at [lodd.dev](https://lodd.dev).
 

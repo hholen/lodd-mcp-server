@@ -228,6 +228,9 @@ describe("tool handler invocation", () => {
     assert.equal(payload.site_id, SITE_UUID);
     assert.ok(payload.script_tag.includes(`data-site-id="${SITE_UUID}"`), "script tag embeds the site id");
     assert.ok(payload.script_tag.includes('data-tracking-secret="ts_secret"'), "script tag embeds the secret");
+    // On for a new site, and the answer says so: each error is a billed event.
+    assert.match(payload.script_tag, / data-errors /);
+    assert.match(payload.instructions, /data-errors.*browser_error.*count towards the monthly limit/);
   });
 
   test("get_overview asks for every site in one call when no site is named", async () => {

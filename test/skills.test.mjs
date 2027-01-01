@@ -62,3 +62,29 @@ for (const [era, negotiation] of [
     await client.close();
   });
 }
+
+// Where requests share a process, work begun by a request that is cut off
+// never ends (Cloudflare Workers). A promise kept from it would hold every
+// later request, so only a finished catalog is kept.
+test("a load that never ends does not hold the next one", async () => {
+  const { loadLoddSkills } = await import("../dist/skills.js?fresh");
+  const subtle = globalThis.crypto.subtle;
+  const digest = subtle.digest;
+  try {
+    await new Promise((asked) => {
+      subtle.digest = () => {
+        asked();
+        return new Promise(() => {});
+      };
+      void loadLoddSkills();
+    });
+  } finally {
+    subtle.digest = digest;
+  }
+  const loaded = await Promise.race([
+    loadLoddSkills(),
+    new Promise((resolve) => setTimeout(() => resolve("held"), 500)),
+  ]);
+  assert.notEqual(loaded, "held");
+  assert.equal(await loadLoddSkills(), loaded);
+});

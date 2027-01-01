@@ -85,8 +85,8 @@ export function registerSiteTools(server: McpServer, options: SiteToolOptions = 
         name: site.name || name,
         domain: site.domain || domain,
         ...(secretsInline ? { tracking_secret: site.tracking_secret } : {}),
-        script_tag: `<script src="https://lodd.dev/tracking/v1.js" data-site-id="${site.id}" data-tracking-secret="${site.tracking_secret}" defer></script>`,
-        instructions: "Add the script tag to your website's <head> section. Analytics will start flowing within seconds of the first page view. The owner can find the script tag again on their account page: https://lodd.dev/account",
+        script_tag: `<script src="https://lodd.dev/tracking/v1.js" data-site-id="${site.id}" data-tracking-secret="${site.tracking_secret}" data-errors defer></script>`,
+        instructions: "Add the script tag to your website's <head> section. Analytics will start flowing within seconds of the first page view. data-errors also records errors in visitors' browsers, as browser_error events, which count towards the monthly limit (five per visit at most): leave it out if the user does not want them. The owner can find the script tag again on their account page: https://lodd.dev/account",
       };
 
       return {
