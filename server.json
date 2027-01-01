@@ -7,7 +7,7 @@
     "source": "github"
   },
   "websiteUrl": "https://lodd.dev",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "remotes": [
     {
       "type": "streamable-http",
@@ -18,7 +18,7 @@
     {
       "registryType": "npm",
       "identifier": "@lodd/mcp-server",
-      "version": "0.1.34",
+      "version": "0.1.35",
       "transport": {
         "type": "stdio"
       },

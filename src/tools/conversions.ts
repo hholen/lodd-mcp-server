@@ -38,7 +38,7 @@ export function registerConversionTools(server: McpServer) {
     "get_source_conversions",
     {
       ...readTool("Conversions by source"),
-      description: "Compare traffic sources by conversion rate for a specific event. Shows which referrers, UTM campaigns, and trackable links drive the most conversions, plus average time to convert per source.",
+      description: "Compare traffic sources for a specific event: how many visits converted, and how much money the event brought in. Shows referrers, UTM campaigns and trackable links with their conversion rate and average time to convert. credited_events and revenue_by_currency cover every event of that name in the period, each credited to the first known visit of its customer (the event's actor), also when that was before the period, or else to its own visit. So a payment or renewal sent by a server counts for the source that first brought the customer. 'Not traced' holds the events that no visit is known for.",
       inputSchema: z.object({
               site: z.string().describe("Site domain or UUID"),
               event_name: z.string().describe("The conversion event name (e.g. 'signup_click', 'purchase')"),
